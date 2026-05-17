@@ -1,0 +1,44 @@
+{
+  "collapse-filter": false,
+  "search": "",
+  "showTags": true,
+  "showAttachments": false,
+  "hideUnresolved": false,
+  "showOrphans": true,
+  "collapse-color-groups": false,
+  "colorGroups": [
+    {
+      "query": "tag:#theory",
+      "color": {
+        "a": 1,
+        "rgb": 4363381
+      }
+    },
+    {
+      "query": "tag:#lab",
+      "color": {
+        "a": 1,
+        "rgb": 14515966
+      }
+    },
+    {
+      "query": "tag:#exam-prep",
+      "color": {
+        "a": 1,
+        "rgb": 16729344
+      }
+    }
+  ],
+  "collapse-display": false,
+  "showArrow": true,
+  "textFadeMultiplier": 0,
+  "nodeSizeMultiplier": 1,
+  "lineSizeMultiplier": 1,
+  "collapse-forces": false,
+  "centerStrength": 0.518713248970312,
+  "repelStrength": 10,
+  "linkStrength": 1,
+  "linkDistance": 250,
+  "scale": 0.7132754626224415,
+  "close": true
+}
