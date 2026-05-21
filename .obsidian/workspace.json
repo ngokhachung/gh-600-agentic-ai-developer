@@ -1,0 +1,217 @@
+{
+  "main": {
+    "id": "4c0392d42d6f9104",
+    "type": "split",
+    "children": [
+      {
+        "id": "8203ca52ab8fdfa9",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "9da2b2fd6d5dbce3",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "gh600-study-system/01-Daily/2026-05-21-EXAMPLE.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "2026-05-21-EXAMPLE"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "ef0d3debd7aab41c",
+    "type": "split",
+    "children": [
+      {
+        "id": "abc9757b160e9aa1",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "850088aa9cb0834e",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Files"
+            }
+          },
+          {
+            "id": "6f9332a14caf6020",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Search"
+            }
+          },
+          {
+            "id": "91161ab615cd7826",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {},
+              "icon": "lucide-bookmark",
+              "title": "Bookmarks"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 317.5
+  },
+  "right": {
+    "id": "aabbb4d07740c884",
+    "type": "split",
+    "children": [
+      {
+        "id": "05391d6608499973",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "c713d51006fd32af",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "gh600-study-system/01-Daily/2026-05-21-EXAMPLE.md",
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Backlinks for 2026-05-21-EXAMPLE"
+            }
+          },
+          {
+            "id": "4e1ed9e18b65f7bc",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Outgoing links"
+            }
+          },
+          {
+            "id": "d63d467746f43fd1",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Tags"
+            }
+          },
+          {
+            "id": "373a72428fc31568",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "All properties"
+            }
+          },
+          {
+            "id": "330d7f74402d8112",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Outline"
+            }
+          },
+          {
+            "id": "7b67a22f2959a8d4",
+            "type": "leaf",
+            "state": {
+              "type": "review-queue-list-view",
+              "state": {},
+              "icon": "SpacedRepIcon",
+              "title": "Notes Review Queue"
+            }
+          }
+        ],
+        "currentTab": 5
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Open quick switcher": false,
+      "graph:Open graph view": false,
+      "canvas:Create new canvas": false,
+      "daily-notes:Open today's daily note": false,
+      "templates:Insert template": false,
+      "command-palette:Open command palette": false,
+      "bases:Create new base": false,
+      "obsidian-spaced-repetition:Review flashcards": false,
+      "templater-obsidian:Templater": false,
+      "spaced-repetition-ai:Review your flashcards and notes": false
+    }
+  },
+  "active": "9da2b2fd6d5dbce3",
+  "lastOpenFiles": [
+    "gh600-study-system/01-Daily/2026-05-21.md",
+    "gh600-training-obsidian/README.md",
+    "gh600-training-obsidian/Theory/Week-01-Agentic-AI-Foundations.md",
+    "gh600-study-system/Templates/Daily-Template.md",
+    "2026-05-21.md",
+    "gh600-study-system/GETTING-STARTED.md",
+    "gh600-study-system/00-System/Progress-Tracker.md",
+    "gh600-study-system/00-System/Domain-Map.md",
+    "gh600-study-system/00-System/Prompt-Library.md",
+    "gh600-study-system/01-Daily/2026-05-21-EXAMPLE.md",
+    "Untitled",
+    "SR/memory",
+    "SR/deck.md",
+    "SR",
+    "gh600-training-obsidian/_INDEX.md",
+    "gh600-training-obsidian/SETUP.md"
+  ]
+}

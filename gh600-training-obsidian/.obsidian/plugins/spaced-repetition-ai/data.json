@@ -1,0 +1,9 @@
+{
+  "defaultModel": "gpt-4o",
+  "defaultModelDisplayName": "GPT-4o",
+  "openAIApiKey": "enc_djEw0x70IHujJBOg0vfRd9JyFIhxXJlWbKWDldkCuSMClpRzrnq3CMFbVnbbdSeqx/AKGm4LdP4U7iOVi+qI97oSqD1oc5LmNGEDPJ8v75g1xiFKICy6xVZ3DXmImRhaH1hlaRNyz3ZnhEQyJBMHekSI0ots2ZcMDUDeIcDfHpBuEQisZvFC3SRf+HGMWKdXt9fQDwkXLRoOgIoREfqDZYFV354dKkH363BMj/U6aLCqOaH+8B/88yxA9OxIFE2A6in5",
+  "inlineSeparator": "::",
+  "multilineSeparator": "?",
+  "includeCurrentFile": true,
+  "onboardingStatus": "onboarding-import"
+}

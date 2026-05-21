@@ -32,16 +32,16 @@ gh600-training-en/
 
 ## 🎯 Recommended learning path (8 weeks)
 
-| Week | Theory | Labs | Skill cluster | Effort (h) |
-|---|---|---|---|---|
-| 1 | Week 1 — Foundations | Lab 01, 02, 03 | Foundation | 6–8 |
-| 2 | Week 2 — Architecture | Lab 04, 05, 06 | Skill 1 (15–20%) | 8–10 |
-| 3 | Week 3 — MCP Deep Dive | Lab 07, 08, 09, 10 | Skill 2 part 1 | 10–12 |
-| 4 | Week 4 — Tools & CI | Lab 11, 12, 13 | Skill 2 part 2 (20–25%) | 8–10 |
-| 5 | Week 5 — Memory + Evaluation | Lab 14, 15, 16 | Skill 3 + 4 | 10–12 |
-| 6 | Week 6 — Multi-agent | Lab 17, 18, 19 | Skill 5 (15–20%) | 10–12 |
-| 7 | Week 7 — Guardrails | Lab 20, 21 | Skill 6 (10–15%) | 8–10 |
-| 8 | Week 8 — Review | (Practice questions inside Week 8) | All | 8–10 |
+| Week | Theory                       | Labs                               | Skill cluster           | Effort (h) |
+| ---- | ---------------------------- | ---------------------------------- | ----------------------- | ---------- |
+| 1    | Week 1 — Foundations         | Lab 01, 02, 03                     | Foundation              | 6–8        |
+| 2    | Week 2 — Architecture        | Lab 04, 05, 06                     | Skill 1 (15–20%)        | 8–10       |
+| 3    | Week 3 — MCP Deep Dive       | Lab 07, 08, 09, 10                 | Skill 2 part 1          | 10–12      |
+| 4    | Week 4 — Tools & CI          | Lab 11, 12, 13                     | Skill 2 part 2 (20–25%) | 8–10       |
+| 5    | Week 5 — Memory + Evaluation | Lab 14, 15, 16                     | Skill 3 + 4             | 10–12      |
+| 6    | Week 6 — Multi-agent         | Lab 17, 18, 19                     | Skill 5 (15–20%)        | 10–12      |
+| 7    | Week 7 — Guardrails          | Lab 20, 21                         | Skill 6 (10–15%)        | 8–10       |
+| 8    | Week 8 — Review              | (Practice questions inside Week 8) | All                     | 8–10       |
 
 **Total effort:** approximately 70–90 hours of focused study.
 
