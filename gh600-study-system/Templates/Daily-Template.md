@@ -13,6 +13,9 @@ domain-focus:
 weak-spots-found: 0
 flashcards-created: 0
 flashcards-reviewed: 0
+self-rating: 
+quiz-correct: 
+quiz-total: 
 mood: 
 ---
 

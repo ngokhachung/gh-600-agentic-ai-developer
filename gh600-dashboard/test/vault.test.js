@@ -82,3 +82,90 @@ test('parseDailyNotes tolerates missing fields as null/0', () => {
   assert.strictEqual(days[0].quizTotal, 0);
   assert.strictEqual(days[0].feynman, null);
 });
+
+const TEMPLATE = `<%*
+const date = tp.date.now("YYYY-MM-DD")
+-%>
+---
+tags: [gh600, daily]
+date: <% date %>
+day: <% dayOfWeek %>
+study-minutes: 0
+domain-focus:
+self-rating:
+quiz-correct:
+quiz-total:
+---
+# 📅 <% date %> — <% dayOfWeek %>
+
+[[<% yesterday %>|⬅️]] | [[<% tomorrow %>|➡️]]
+
+## ✍️ 4. Feynman — Giải thích bằng lời mình (10')
+
+\`\`\`
+[Viết ở đây]
+\`\`\`
+
+## 🃏 6. Flashcard tạo mới hôm nay
+
+Q::A
+<!--SR:!2026-05-22,1,250-->
+
+## 🌙 Nhật ký cuối ngày
+
+**Cảm thấy thế nào (1-5):**
+**Khó nhất hôm nay:**
+**Sẽ điều chỉnh gì ngày mai:**
+`;
+
+function tmpSetup() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gh600-up-'));
+  const dir = path.join(root, 'daily'); fs.mkdirSync(dir);
+  const backupDir = path.join(root, 'bak'); fs.mkdirSync(backupDir);
+  const templatePath = path.join(root, 'Daily-Template.md');
+  fs.writeFileSync(templatePath, TEMPLATE);
+  return { dir, backupDir, templatePath };
+}
+
+test('upsertDailyNote creates note from template with substituted variables', () => {
+  const { dir, backupDir, templatePath } = tmpSetup();
+  const r = vault.upsertDailyNote({
+    dir, templatePath, backupDir, parserCfg: PARSER, date: '2026-07-27',
+    fields: { 'study-minutes': 45, 'domain-focus': 'mcp', 'self-rating': 3 },
+    sections: { feynman: 'My explanation.', hardest: 'auth', adjust: 'redo lab', mood: 4 }
+  });
+  assert.strictEqual(r.created, true);
+  const text = fs.readFileSync(r.file, 'utf8');
+  assert.doesNotMatch(text, /<%/);               // no Templater syntax left
+  assert.match(text, /# 📅 2026-07-27 — Monday/); // date + weekday substituted
+  assert.match(text, /\[\[2026-07-26\|/);          // yesterday link
+  const { days } = vault.parseDailyNotes(dir, PARSER);
+  assert.strictEqual(days[0].minutes, 45);
+  assert.strictEqual(days[0].feynman, 'My explanation.');
+  assert.strictEqual(days[0].hardest, 'auth');
+});
+
+test('upsertDailyNote updates fields but preserves flashcards and unrelated body byte-for-byte', () => {
+  const { dir, backupDir, templatePath } = tmpSetup();
+  vault.upsertDailyNote({ dir, templatePath, backupDir, parserCfg: PARSER, date: '2026-07-27', fields: {}, sections: {} });
+  const before = fs.readFileSync(path.join(dir, '2026-07-27.md'), 'utf8');
+  vault.upsertDailyNote({
+    dir, templatePath, backupDir, parserCfg: PARSER, date: '2026-07-27',
+    fields: { 'quiz-correct': 7, 'quiz-total': 10 }, sections: {}
+  });
+  const after = fs.readFileSync(path.join(dir, '2026-07-27.md'), 'utf8');
+  const flashSection = t => t.slice(t.indexOf('## 🃏'), t.indexOf('## 🌙'));
+  assert.strictEqual(flashSection(after), flashSection(before)); // SR lines untouched
+  const { days } = vault.parseDailyNotes(dir, PARSER);
+  assert.strictEqual(days[0].quizCorrect, 7);
+});
+
+test('upsertDailyNote writes one .bak per file per day', () => {
+  const { dir, backupDir, templatePath } = tmpSetup();
+  const args = { dir, templatePath, backupDir, parserCfg: PARSER, date: '2026-07-27', fields: { 'study-minutes': 10 }, sections: {} };
+  vault.upsertDailyNote(args);           // creation — no bak needed
+  vault.upsertDailyNote(args);           // first modification — bak
+  vault.upsertDailyNote({ ...args, fields: { 'study-minutes': 20 } }); // second — no new bak
+  const baks = fs.readdirSync(backupDir).filter(f => f.endsWith('.bak'));
+  assert.strictEqual(baks.length, 1);
+});

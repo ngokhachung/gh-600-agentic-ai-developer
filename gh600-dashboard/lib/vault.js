@@ -77,4 +77,75 @@ function parseDailyNotes(dir, parserCfg) {
   return { days, warnings };
 }
 
-module.exports = { parseDailyNotes, extractSection, extractFencedBlock, num };
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+function shiftDate(dateStr, deltaDays) {
+  const d = new Date(dateStr + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + deltaDays);
+  return d.toISOString().slice(0, 10);
+}
+
+function instantiateTemplate(templatePath, date) {
+  let text = fs.readFileSync(templatePath, 'utf8');
+  text = text.replace(/^<%\*[\s\S]*?-%>\r?\n/, '');
+  const day = WEEKDAYS[new Date(date + 'T00:00:00').getDay()];
+  return text
+    .replace(/<%\s*date\s*%>/g, date)
+    .replace(/<%\s*dayOfWeek\s*%>/g, day)
+    .replace(/<%\s*yesterday\s*%>/g, shiftDate(date, -1))
+    .replace(/<%\s*tomorrow\s*%>/g, shiftDate(date, 1));
+}
+
+function backupOnce(file, backupDir) {
+  const today = new Date().toISOString().slice(0, 10);
+  const bak = path.join(backupDir, `${today}__${path.basename(file)}.bak`);
+  if (!fs.existsSync(bak)) fs.copyFileSync(file, bak);
+}
+
+function replaceFencedBlock(content, headingPattern, newText) {
+  const lines = content.split('\n');
+  const start = lines.findIndex(l => l.startsWith('## ') && l.includes(headingPattern));
+  if (start === -1) return content;
+  let open = -1, close = -1;
+  for (let i = start + 1; i < lines.length && !lines[i].startsWith('## '); i++) {
+    if (lines[i].startsWith('```')) { if (open === -1) open = i; else { close = i; break; } }
+  }
+  if (open === -1 || close === -1) return content;
+  return [...lines.slice(0, open + 1), newText, ...lines.slice(close)].join('\n');
+}
+
+function replaceJournalField(content, label, value) {
+  const esc = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return content.replace(new RegExp(`(\\*\\*${esc}\\*\\*).*`), `$1 ${value}`);
+}
+
+function upsertDailyNote({ dir, templatePath, date, fields = {}, sections = {}, parserCfg, backupDir }) {
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, `${date}.md`);
+  let created = false;
+  if (!fs.existsSync(file)) {
+    fs.writeFileSync(file, instantiateTemplate(templatePath, date));
+    created = true;
+  } else {
+    backupOnce(file, backupDir);
+  }
+  const parsed = matter(fs.readFileSync(file, 'utf8'));
+  const data = { ...parsed.data };
+  for (const [k, v] of Object.entries(fields)) if (v !== null && v !== undefined) data[k] = v;
+  let content = parsed.content;
+  if (sections.feynman) content = replaceFencedBlock(content, parserCfg.feynmanHeading, sections.feynman);
+  const [feelLabel, hardestLabel, adjustLabel] = parserCfg.journalFields;
+  if (sections.mood !== undefined && sections.mood !== null) {
+    content = replaceJournalField(content, feelLabel, sections.mood);
+    data.mood = sections.mood;
+  }
+  if (sections.hardest) content = replaceJournalField(content, hardestLabel, sections.hardest);
+  if (sections.adjust) content = replaceJournalField(content, adjustLabel, sections.adjust);
+  fs.writeFileSync(file, matter.stringify(content, data));
+  return { created, file };
+}
+
+module.exports = {
+  parseDailyNotes, extractSection, extractFencedBlock, num,
+  upsertDailyNote, instantiateTemplate
+};
