@@ -1,0 +1,61 @@
+const { test } = require('node:test');
+const assert = require('node:assert');
+const quiz = require('../lib/quiz');
+
+const LIB = `# Library
+## 📝 PROMPT 1 — Sinh Quiz Scenario từ Note (dùng hàng ngày)
+\`\`\`
+Bạn là examiner. [PASTE NỘI DUNG NOTE]
+\`\`\`
+## 🎁 BONUS — Prompt Tiếng Anh
+\`\`\`
+Generate questions on [TOPIC]. Reference: [PASTE NOTE]
+\`\`\`
+`;
+
+test('extractPromptTemplate finds prompt by key', () => {
+  assert.match(quiz.extractPromptTemplate(LIB, 'prompt1'), /Bạn là examiner/);
+  assert.match(quiz.extractPromptTemplate(LIB, 'bonus'), /Generate questions/);
+  assert.strictEqual(quiz.extractPromptTemplate(LIB, 'prompt3'), null);
+});
+
+test('buildQuizPrompt substitutes content and appends JSON instructions', () => {
+  const p = quiz.buildQuizPrompt({
+    template: quiz.extractPromptTemplate(LIB, 'bonus'),
+    lessonContent: 'LESSON BODY', topic: 'MCP', language: 'en'
+  });
+  assert.match(p, /LESSON BODY/);
+  assert.match(p, /questions on MCP/);
+  assert.doesNotMatch(p, /\[PASTE/);
+  assert.match(p, /ONLY a single JSON object/);
+  assert.match(p, /Answer language: English/);
+});
+
+test('extractJson tolerates surrounding chatter and fences', () => {
+  const obj = { mcq: [] };
+  assert.deepStrictEqual(quiz.extractJson('Sure! Here it is:\n```json\n' + JSON.stringify(obj) + '\n```\nDone.'), obj);
+  assert.deepStrictEqual(quiz.extractJson('noise ' + JSON.stringify(obj) + ' trailing'), obj);
+  assert.throws(() => quiz.extractJson('no json here'));
+});
+
+const QUIZ = {
+  mcq: [{ q: 'Q1', options: ['a', 'b', 'c', 'd'], correct: 1, explanations: ['', '', '', ''], difficulty: 'easy' }],
+  open: [{ q: 'Design it', keyPoints: ['k1'] }],
+  cloze: [{ text: 'Transports are {{c1::stdio}} and {{c2::SSE}}.' }]
+};
+
+test('gradeQuiz grades mcq, cloze (case-insensitive), open self-marks', () => {
+  const g = quiz.gradeQuiz(QUIZ, { mcq: [1], cloze: [['STDIO ', 'wrong']], open: [true] });
+  assert.strictEqual(g.total, 4); // 1 mcq + 2 blanks + 1 open
+  assert.strictEqual(g.correct, 3);
+  assert.deepStrictEqual(g.wrong, [{ kind: 'cloze', index: 0, expected: 'SSE' }]);
+});
+
+test('quizToMarkdown renders frontmatter and answers', () => {
+  const g = quiz.gradeQuiz(QUIZ, { mcq: [1], cloze: [['stdio', 'sse']], open: [true] });
+  const md = quiz.quizToMarkdown({ quiz: QUIZ, answers: { mcq: [1], cloze: [['stdio', 'sse']], open: [true] }, grading: g,
+    meta: { date: '2026-07-27', domain: 'mcp', topic: 'MCP Deep Dive' } });
+  assert.match(md, /score: 4/);
+  assert.match(md, /Q1/);
+  assert.match(md, /✓/);
+});
