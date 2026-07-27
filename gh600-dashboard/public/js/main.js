@@ -1,9 +1,10 @@
 import { getDashboard } from './api.js';
 import * as placeholder from './pages/placeholder.js';
+import * as progress from './pages/progress.js';
 
 const PAGES = {
   today: { title: '✍️ Today', mod: placeholder },
-  progress: { title: '📈 Progress', mod: placeholder },
+  progress: { title: '📈 Progress', mod: progress },
   domains: { title: '🎯 Domains', mod: placeholder },
   quiz: { title: '🧠 Quiz', mod: placeholder },
   reflections: { title: '📝 Reflections', mod: placeholder },
