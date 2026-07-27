@@ -1,8 +1,11 @@
 import { getLessons, generateQuiz, getQuizJob, submitQuiz, createWeakSpot } from '../api.js';
 
 let state = { phase: 'setup', quiz: null, answers: null, meta: {}, prompt: null, result: null };
+let pollId;
 
 export function render(root, payload, helpers) {
+  clearInterval(pollId);
+  pollId = null;
   if (state.phase === 'setup') renderSetup(root, payload, helpers);
   else if (state.phase === 'taking') renderTaking(root, payload, helpers);
   else renderResults(root, payload, helpers);
@@ -12,7 +15,7 @@ async function renderSetup(root, payload, helpers) {
   const { escapeHtml } = helpers;
   root.innerHTML = '<div class="card"><p class="muted">Loading lessons…</p></div>';
   const tree = await getLessons();
-  const worst = payload.domains[0];
+  const worst = payload.domains?.[0] || {};
   const opt = l => `<option value="${l.id}">${escapeHtml(l.title)}</option>`;
   root.innerHTML = `
     <div class="grid-2">
@@ -20,8 +23,8 @@ async function renderSetup(root, payload, helpers) {
         <h2>1 · Pick lesson</h2>
         <label>Lesson</label>
         <select id="q-lesson">
-          <optgroup label="Theory">${tree.theory.map(opt).join('')}</optgroup>
-          <optgroup label="Labs">${tree.labs.map(opt).join('')}</optgroup>
+          <optgroup label="Theory">${(tree.theory || []).map(opt).join('')}</optgroup>
+          <optgroup label="Labs">${(tree.labs || []).map(opt).join('')}</optgroup>
         </select>
         <label><input type="checkbox" id="q-labs" style="width:auto"> include related labs</label>
         ${worst.gap != null && worst.gap < 0 ? `<p class="muted">💡 Suggested: ${escapeHtml(worst.name)} (worst gap ${Math.round(worst.gap)}%)</p>` : ''}
@@ -40,6 +43,7 @@ async function renderSetup(root, payload, helpers) {
       </div>
     </div>`;
   root.querySelector('#q-gen').addEventListener('click', async () => {
+    const genBtn = root.querySelector('#q-gen');
     const status = root.querySelector('#q-status');
     const lessonSel = root.querySelector('#q-lesson');
     const lessonId = lessonSel.value;
@@ -54,23 +58,30 @@ async function renderSetup(root, payload, helpers) {
     const type = root.querySelector('input[name="q-type"]:checked').value;
     const topic = lessonSel.selectedOptions[0].textContent;
     state.meta = { date: payload.meta.today, domain: guessDomain(lessonId, payload.domains), topic };
+    genBtn.disabled = true;
     try {
       status.textContent = '⏳ Claude is writing your quiz… (~30–60s)';
       const { jobId, prompt } = await generateQuiz({ files, type, language: root.querySelector('#q-lang').value, topic });
       state.prompt = prompt;
-      const poll = setInterval(async () => {
+      pollId = setInterval(async () => {
         const job = await getQuizJob(jobId);
         if (job.status === 'done') {
-          clearInterval(poll);
+          clearInterval(pollId);
+          pollId = null;
           startQuiz(job.quiz, root, payload, helpers);
         } else if (job.status === 'error') {
-          clearInterval(poll);
+          clearInterval(pollId);
+          pollId = null;
           status.textContent = `✗ ${job.message}`;
+          genBtn.disabled = false;
           showFallback(root, payload, helpers);
         }
       }, 3000);
     } catch (err) {
+      clearInterval(pollId);
+      pollId = null;
       status.textContent = `✗ ${err.message}`;
+      genBtn.disabled = false;
       showFallback(root, payload, helpers);
     }
   });
@@ -96,7 +107,7 @@ function showFallback(root, payload, helpers) {
     const first = raw.indexOf('{'), last = raw.lastIndexOf('}');
     try {
       startQuiz(JSON.parse(raw.slice(first, last + 1)), root, payload, helpers);
-    } catch { alert('Could not parse JSON from the pasted text.'); }
+    } catch (e) { console.warn('Quiz parse failed:', e); alert('Could not parse JSON from the pasted text.'); }
   });
 }
 
@@ -173,13 +184,13 @@ function renderResults(root, payload, helpers) {
       <div class="card" style="text-align:center">
         <h2>Score</h2>
         <p style="font-size:32px;font-weight:700">${r.score} / ${r.total}
-          <span class="${r.score / r.total >= 0.7 ? 'badge-ok' : 'badge-bad'}">${Math.round(r.score / r.total * 100)}%</span></p>
+          <span class="${r.total > 0 && r.score / r.total >= 0.7 ? 'badge-ok' : 'badge-bad'}">${r.total > 0 ? Math.round(r.score / r.total * 100) : 0}%</span></p>
         <p class="muted">Saved to ${escapeHtml(r.file.split(/[\\/]/).pop())} · daily note updated</p>
       </div>
       <div class="card">
         <h2>Wrong answers</h2>
         ${r.wrong.length ? r.wrong.map((w, i) => `
-          <p>✗ ${w.kind} ${w.index + 1} — expected: <b>${escapeHtml(w.expected)}</b>
+          <p>✗ ${escapeHtml(w.kind)} ${w.index + 1} — expected: <b>${escapeHtml(w.expected)}</b>
           <button class="btn-secondary ws-add" data-i="${i}">+ weak spot</button></p>`).join('')
           : '<p class="badge-ok">Perfect score 🎉</p>'}
       </div>
