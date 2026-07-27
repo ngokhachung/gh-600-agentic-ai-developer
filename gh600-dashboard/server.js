@@ -88,6 +88,7 @@ function createApp(deps = {}) {
   });
 
   app.patch('/api/weak-spots/:slug', (req, res) => {
+    if (!/^[a-z0-9-]+$/.test(req.params.slug)) return res.status(400).json({ error: 'invalid slug format' });
     const r = vault.patchWeakSpot(paths().weakSpots, req.params.slug, req.body || {});
     if (!r.ok) return res.status(404).json({ error: 'not found' });
     res.json(r);
@@ -160,6 +161,11 @@ function createApp(deps = {}) {
       sections: {}
     });
     res.json({ file, score: grading.correct, total: grading.total, wrong: grading.wrong });
+  });
+
+  app.use((err, req, res, next) => {
+    console.error(err);
+    res.status(500).json({ error: err.message });
   });
 
   return app;
