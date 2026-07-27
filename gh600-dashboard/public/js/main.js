@@ -4,12 +4,13 @@ import * as today from './pages/today.js';
 import * as domains from './pages/domains.js';
 import * as reflections from './pages/reflections.js';
 import * as weakspots from './pages/weakspots.js';
+import * as quiz from './pages/quiz.js';
 
 const PAGES = {
   today: { title: '✍️ Today', mod: today },
   progress: { title: '📈 Progress', mod: progress },
   domains: { title: '🎯 Domains', mod: domains },
-  quiz: { title: '🧠 Quiz', mod: { render: () => {} } },
+  quiz: { title: '🧠 Quiz', mod: quiz },
   reflections: { title: '📝 Reflections', mod: reflections },
   weakspots: { title: '🪨 Weak Spots', mod: weakspots }
 };
