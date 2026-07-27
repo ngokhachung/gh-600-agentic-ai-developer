@@ -51,3 +51,16 @@ test('readinessAt weights domains and counts missing as 0', () => {
   assert.strictEqual(Math.round(r.actual), 47);
   assert.ok(r.expected > 41 && r.expected < 43); // 0.5*44.3 + 0.5*39.3 ≈ 41.8
 });
+
+test('lastStudied respects today cutoff and entry order independence', () => {
+  // Three entries: two past (out of order), one future (should be excluded)
+  const days = [
+    day('2026-07-28', 'mcp', 4, 5, 10, 60),    // past, earlier
+    day('2026-08-05', 'mcp', 3, 6, 10, 45),    // future, should be excluded
+    day('2026-07-25', 'mcp', 5, 8, 10, 90)     // past, earlier than first but given last
+  ];
+  const stats = m.computeDomainStats(days, CFG, '2026-07-31');
+  const mcpStat = stats.find(s => s.id === 'mcp');
+  // lastStudied should be 2026-07-28 (max of past entries), not 2026-08-05 (future) or 2026-07-25 (earlier)
+  assert.strictEqual(mcpStat.lastStudied, '2026-07-28');
+});

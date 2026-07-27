@@ -36,13 +36,13 @@ function computeDomainStats(days, cfg, today) {
     const entries = signalEntries(days, dom.id, today);
     const { actual, selfPct, quizPct } = domainActual(entries, cfg);
     const expected = expectedPercent(dom, today, cfg);
-    const studied = days.filter(d => d.domain === dom.id && d.minutes > 0);
+    const studied = days.filter(d => d.domain === dom.id && d.minutes > 0 && d.date <= today);
     return {
       id: dom.id, name: dom.name, weight: dom.weight, target: dom.target,
       expected, actual, selfPct, quizPct,
       gap: actual == null ? null : actual - expected,
       overconfident: selfPct != null && quizPct != null && selfPct - quizPct >= cfg.overconfidenceThreshold,
-      lastStudied: studied.length ? studied[studied.length - 1].date : null
+      lastStudied: studied.length ? studied.reduce((m, d) => d.date > m ? d.date : m, studied[0].date) : null
     };
   });
   return stats.sort((a, b) => {
