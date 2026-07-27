@@ -115,7 +115,7 @@ function buildDashboard({ days, spots, mocks, warnings }, cfg, today) {
   const weakSpots = spots
     .map(w => ({ ...w, ageDays: w.created ? daysBetween(w.created, today) : null }))
     .sort((a, b) => (a.resolved - b.resolved)
-      || (SEVERITY_ORDER[a.severity] ?? 1) - (SEVERITY_ORDER[b.severity] ?? 1)
+      || (SEVERITY_ORDER[a.severity] ?? 1.5) - (SEVERITY_ORDER[b.severity] ?? 1.5)
       || String(a.created).localeCompare(String(b.created)));
   return {
     meta: { today, startDate: cfg.startDate, examDate: cfg.examDate, daysToExam: daysBetween(today, cfg.examDate), warnings },
