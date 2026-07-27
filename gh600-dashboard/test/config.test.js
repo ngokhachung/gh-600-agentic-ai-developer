@@ -24,6 +24,11 @@ test('loadConfig reports bad dates and exam-before-start', () => {
   assert.ok(errors.some(e => e.includes('startDate')));
 });
 
+test('loadConfig reports examDate must be after startDate', () => {
+  const { errors } = loadConfig(tmpConfig({ startDate: '2026-07-27', examDate: '2026-07-01' }));
+  assert.ok(errors.some(e => e.includes('examDate must be after startDate')));
+});
+
 test('loadConfig reports weights not summing to 1', () => {
   const bad = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'config.json'), 'utf8'));
   bad.domains[0].weight = 0.9;
