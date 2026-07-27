@@ -146,7 +146,94 @@ function upsertDailyNote({ dir, templatePath, date, fields = {}, sections = {}, 
   return { created, file };
 }
 
+function kebab(s) {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+function parseWeakSpots(dir) {
+  const spots = []; const warnings = [];
+  if (!fs.existsSync(dir)) return { spots, warnings };
+  for (const name of fs.readdirSync(dir)) {
+    if (!name.endsWith('.md') || name === 'Index.md') continue;
+    try {
+      const parsed = matter(fs.readFileSync(path.join(dir, name), 'utf8'));
+      const fm = parsed.data;
+      spots.push({
+        slug: name.replace(/\.md$/, ''),
+        concept: fm.concept || name.replace(/\.md$/, ''),
+        domain: fm.domain || null,
+        severity: fm.severity || 'Med',
+        created: fm.created ? String(fm.created).slice(0, 10) : null,
+        reviewCount: num(fm['review-count'], 0),
+        resolved: fm.resolved === true,
+        file: path.join(dir, name)
+      });
+    } catch (err) {
+      warnings.push(`weak-spot ${name}: ${err.message.split('\n')[0]}`);
+    }
+  }
+  return { spots, warnings };
+}
+
+function createWeakSpot(dir, { concept, domain, severity }) {
+  fs.mkdirSync(dir, { recursive: true });
+  let slug = kebab(concept) || 'weak-spot';
+  let n = 1;
+  while (fs.existsSync(path.join(dir, `${slug}.md`))) { n += 1; slug = `${kebab(concept)}-${n}`; }
+  const created = new Date().toISOString().slice(0, 10);
+  const body = matter.stringify(`# ${concept}\n\n**Why it is weak:** \n\n**Notes:** \n`, {
+    tags: ['gh600', 'weak-spot'], concept, domain, severity, created, 'review-count': 0, resolved: false
+  });
+  const file = path.join(dir, `${slug}.md`);
+  fs.writeFileSync(file, body);
+  return { file, slug };
+}
+
+function patchWeakSpot(dir, slug, { resolved, reviewCountDelta }) {
+  const file = path.join(dir, `${slug}.md`);
+  if (!fs.existsSync(file)) return { ok: false };
+  const parsed = matter(fs.readFileSync(file, 'utf8'));
+  if (resolved !== undefined) parsed.data.resolved = resolved;
+  if (reviewCountDelta) parsed.data['review-count'] = num(parsed.data['review-count'], 0) + reviewCountDelta;
+  fs.writeFileSync(file, matter.stringify(parsed.content, parsed.data));
+  return { ok: true };
+}
+
+function parseMockExams(dir) {
+  const mocks = [];
+  if (!fs.existsSync(dir)) return mocks;
+  for (const name of fs.readdirSync(dir)) {
+    if (!name.endsWith('.md')) continue;
+    try {
+      const fm = matter(fs.readFileSync(path.join(dir, name), 'utf8')).data;
+      if (fm.score === undefined || fm.score === null) continue;
+      mocks.push({
+        date: fm.date ? String(fm.date).slice(0, 10) : null,
+        score: num(fm.score), weakestDomain: fm['weakest-domain'] || null, mockNumber: num(fm['mock-number'])
+      });
+    } catch { /* mock files without score are simply skipped */ }
+  }
+  mocks.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  return mocks;
+}
+
+function lessonEntry(dir, name) {
+  const file = path.join(dir, name);
+  const first = fs.readFileSync(file, 'utf8').split(/\r?\n/).find(l => l.startsWith('# '));
+  return { id: name.replace(/\.md$/, ''), title: first ? first.replace(/^#\s*/, '').trim() : name, file };
+}
+
+function listLessons(lessonsDir, relatedLabs) {
+  const read = sub => {
+    const dir = path.join(lessonsDir, sub);
+    if (!fs.existsSync(dir)) return [];
+    return fs.readdirSync(dir).filter(f => f.endsWith('.md')).sort().map(f => lessonEntry(dir, f));
+  };
+  return { theory: read('Theory'), labs: read('Labs'), relatedLabs };
+}
+
 module.exports = {
   parseDailyNotes, extractSection, extractFencedBlock, num,
-  upsertDailyNote, instantiateTemplate
+  upsertDailyNote, instantiateTemplate,
+  parseWeakSpots, createWeakSpot, patchWeakSpot, parseMockExams, listLessons
 };

@@ -169,3 +169,30 @@ test('upsertDailyNote writes one .bak per file per day', () => {
   const baks = fs.readdirSync(backupDir).filter(f => f.endsWith('.bak'));
   assert.strictEqual(baks.length, 1);
 });
+
+test('createWeakSpot + parseWeakSpots + patchWeakSpot round-trip', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gh600-ws-'));
+  const { slug } = vault.createWeakSpot(dir, { concept: 'MCP OAuth Flow', domain: 'mcp', severity: 'High' });
+  assert.strictEqual(slug, 'mcp-oauth-flow');
+  vault.createWeakSpot(dir, { concept: 'MCP OAuth Flow', domain: 'mcp', severity: 'High' }); // collision
+  let { spots } = vault.parseWeakSpots(dir);
+  assert.strictEqual(spots.length, 2);
+  assert.ok(spots.some(s => s.slug === 'mcp-oauth-flow-2'));
+  vault.patchWeakSpot(dir, 'mcp-oauth-flow', { resolved: true, reviewCountDelta: 1 });
+  ({ spots } = vault.parseWeakSpots(dir));
+  const s = spots.find(x => x.slug === 'mcp-oauth-flow');
+  assert.strictEqual(s.resolved, true);
+  assert.strictEqual(s.reviewCount, 1);
+});
+
+test('listLessons builds theory/labs tree with titles', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gh600-lessons-'));
+  fs.mkdirSync(path.join(root, 'Theory')); fs.mkdirSync(path.join(root, 'Labs'));
+  fs.writeFileSync(path.join(root, 'Theory', 'Week-03-MCP-Deep-Dive.md'), '# Week 3 — MCP Deep Dive\nbody');
+  fs.writeFileSync(path.join(root, 'Labs', 'Lab-07-GitHub-MCP-VSCode.md'), '# Lab 07\nbody');
+  const tree = vault.listLessons(root, { 'Week-03': ['Lab-07'] });
+  assert.strictEqual(tree.theory[0].id, 'Week-03-MCP-Deep-Dive');
+  assert.match(tree.theory[0].title, /MCP Deep Dive/);
+  assert.strictEqual(tree.labs.length, 1);
+  assert.deepStrictEqual(tree.relatedLabs['Week-03'], ['Lab-07']);
+});
