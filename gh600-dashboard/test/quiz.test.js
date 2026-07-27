@@ -86,7 +86,7 @@ test('job runner: pending → done, busy rejection, retry on bad JSON', async ()
   });
   const id = runner.generate('prompt text');
   assert.strictEqual(runner.getJob(id).status, 'pending');
-  assert.throws(() => runner.generate('another'), /busy/);
+  assert.throws(() => runner.generate('another'), { message: 'busy' });
   await new Promise(r => setTimeout(r, 50));
   const job = runner.getJob(id);
   assert.strictEqual(job.status, 'done');

@@ -135,7 +135,7 @@ function createJobRunner({ runClaude, timeoutMs = 180000 } = {}) {
   let active = null;
 
   function generate(prompt) {
-    if (active && jobs.get(active)?.status === 'pending') throw new Error('busy: a quiz is already generating');
+    if (active && jobs.get(active)?.status === 'pending') throw new Error('busy');
     const id = crypto.randomUUID();
     jobs.set(id, { status: 'pending' });
     active = id;
