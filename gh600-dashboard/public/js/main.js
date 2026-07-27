@@ -1,15 +1,17 @@
 import { getDashboard } from './api.js';
-import * as placeholder from './pages/placeholder.js';
 import * as progress from './pages/progress.js';
 import * as today from './pages/today.js';
+import * as domains from './pages/domains.js';
+import * as reflections from './pages/reflections.js';
+import * as weakspots from './pages/weakspots.js';
 
 const PAGES = {
   today: { title: '✍️ Today', mod: today },
   progress: { title: '📈 Progress', mod: progress },
-  domains: { title: '🎯 Domains', mod: placeholder },
-  quiz: { title: '🧠 Quiz', mod: placeholder },
-  reflections: { title: '📝 Reflections', mod: placeholder },
-  weakspots: { title: '🪨 Weak Spots', mod: placeholder }
+  domains: { title: '🎯 Domains', mod: domains },
+  quiz: { title: '🧠 Quiz', mod: { render: () => {} } },
+  reflections: { title: '📝 Reflections', mod: reflections },
+  weakspots: { title: '🪨 Weak Spots', mod: weakspots }
 };
 
 export function escapeHtml(s) {
