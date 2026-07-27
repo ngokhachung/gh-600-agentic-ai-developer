@@ -30,10 +30,9 @@ before(async () => {
   base = `http://127.0.0.1:${server.address().port}`;
 });
 
-after(() => {
-  server.close();
-  // Clean up temp dir
-  try { fs.rmSync(root, { recursive: true, force: true }); } catch {}
+after(async () => {
+  await new Promise(resolve => server.close(resolve));
+  fs.rmSync(root, { recursive: true, force: true });
 });
 
 test('POST /api/daily/:date validates then creates, GET /api/dashboard reflects it', async () => {
