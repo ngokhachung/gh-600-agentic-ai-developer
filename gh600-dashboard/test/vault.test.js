@@ -188,11 +188,42 @@ test('createWeakSpot + parseWeakSpots + patchWeakSpot round-trip', () => {
 test('listLessons builds theory/labs tree with titles', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gh600-lessons-'));
   fs.mkdirSync(path.join(root, 'Theory')); fs.mkdirSync(path.join(root, 'Labs'));
-  fs.writeFileSync(path.join(root, 'Theory', 'Week-03-MCP-Deep-Dive.md'), '# Week 3 — MCP Deep Dive\nbody');
+  fs.writeFileSync(path.join(root, 'Theory', 'Week-03-MCP-Deep-Dive.md'), '# 🔥 Week 3 — MCP Deep Dive\nbody');
   fs.writeFileSync(path.join(root, 'Labs', 'Lab-07-GitHub-MCP-VSCode.md'), '# Lab 07\nbody');
   const tree = vault.listLessons(root, { 'Week-03': ['Lab-07'] });
   assert.strictEqual(tree.theory[0].id, 'Week-03-MCP-Deep-Dive');
   assert.match(tree.theory[0].title, /MCP Deep Dive/);
+  assert.doesNotMatch(tree.theory[0].title, /^🔥/);
   assert.strictEqual(tree.labs.length, 1);
   assert.deepStrictEqual(tree.relatedLabs['Week-03'], ['Lab-07']);
+});
+
+test('parseMockExams reads mock exam files with score, date, weakest-domain, mock-number', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gh600-mocks-'));
+  fs.writeFileSync(path.join(dir, '2026-07-20.md'), `---
+date: 2026-07-20
+score: 72
+weakest-domain: mcp
+mock-number: 1
+---
+Mock 1 content`);
+  fs.writeFileSync(path.join(dir, '2026-07-15.md'), `---
+date: 2026-07-15
+score: 68
+weakest-domain: gpt
+mock-number: 0
+---
+Mock 0 content`);
+  fs.writeFileSync(path.join(dir, 'no-score.md'), `---
+date: 2026-07-18
+---
+This has no score, should be skipped`);
+  const mocks = vault.parseMockExams(dir);
+  assert.strictEqual(mocks.length, 2);
+  assert.strictEqual(mocks[0].date, '2026-07-15');
+  assert.strictEqual(mocks[0].score, 68);
+  assert.strictEqual(mocks[0].mockNumber, 0);
+  assert.strictEqual(mocks[1].date, '2026-07-20');
+  assert.strictEqual(mocks[1].score, 72);
+  assert.strictEqual(mocks[1].weakestDomain, 'mcp');
 });

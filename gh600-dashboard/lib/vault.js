@@ -163,7 +163,7 @@ function parseWeakSpots(dir) {
         concept: fm.concept || name.replace(/\.md$/, ''),
         domain: fm.domain || null,
         severity: fm.severity || 'Med',
-        created: fm.created ? String(fm.created).slice(0, 10) : null,
+        created: fm.created ? (fm.created instanceof Date ? fm.created.toISOString() : String(fm.created)).slice(0, 10) : null,
         reviewCount: num(fm['review-count'], 0),
         resolved: fm.resolved === true,
         file: path.join(dir, name)
@@ -180,7 +180,8 @@ function createWeakSpot(dir, { concept, domain, severity }) {
   let slug = kebab(concept) || 'weak-spot';
   let n = 1;
   while (fs.existsSync(path.join(dir, `${slug}.md`))) { n += 1; slug = `${kebab(concept)}-${n}`; }
-  const created = new Date().toISOString().slice(0, 10);
+  const d = new Date();
+  const created = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const body = matter.stringify(`# ${concept}\n\n**Why it is weak:** \n\n**Notes:** \n`, {
     tags: ['gh600', 'weak-spot'], concept, domain, severity, created, 'review-count': 0, resolved: false
   });
@@ -208,7 +209,7 @@ function parseMockExams(dir) {
       const fm = matter(fs.readFileSync(path.join(dir, name), 'utf8')).data;
       if (fm.score === undefined || fm.score === null) continue;
       mocks.push({
-        date: fm.date ? String(fm.date).slice(0, 10) : null,
+        date: fm.date ? (fm.date instanceof Date ? fm.date.toISOString() : String(fm.date)).slice(0, 10) : null,
         score: num(fm.score), weakestDomain: fm['weakest-domain'] || null, mockNumber: num(fm['mock-number'])
       });
     } catch { /* mock files without score are simply skipped */ }
@@ -220,7 +221,7 @@ function parseMockExams(dir) {
 function lessonEntry(dir, name) {
   const file = path.join(dir, name);
   const first = fs.readFileSync(file, 'utf8').split(/\r?\n/).find(l => l.startsWith('# '));
-  return { id: name.replace(/\.md$/, ''), title: first ? first.replace(/^#\s*/, '').trim() : name, file };
+  return { id: name.replace(/\.md$/, ''), title: first ? first.replace(/^#\s*/, '').replace(/^[^\p{L}\p{N}]+/u, '').trim() : name, file };
 }
 
 function listLessons(lessonsDir, relatedLabs) {
