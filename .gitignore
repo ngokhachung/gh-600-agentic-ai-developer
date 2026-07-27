@@ -1,0 +1,5 @@
+# Visual brainstorming session files (superpowers)
+.superpowers/
+
+# Node
+node_modules/
