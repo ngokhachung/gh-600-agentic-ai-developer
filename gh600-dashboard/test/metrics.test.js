@@ -64,3 +64,40 @@ test('lastStudied respects today cutoff and entry order independence', () => {
   // lastStudied should be 2026-07-28 (max of past entries), not 2026-08-05 (future) or 2026-07-25 (earlier)
   assert.strictEqual(mcpStat.lastStudied, '2026-07-28');
 });
+
+test('streak counts back from today or yesterday', () => {
+  const days = [day('2026-07-28', 'mcp', null, 0, 0, 30), day('2026-07-29', 'mcp', null, 0, 0, 45)];
+  assert.strictEqual(m.streak(days, '2026-07-30'), 2); // today empty → ends yesterday
+  assert.strictEqual(m.streak(days, '2026-07-29'), 2);
+  assert.strictEqual(m.streak([], '2026-07-30'), 0);
+});
+
+test('quizAvg over window, null when no quizzes', () => {
+  const days = [day('2026-07-28', 'mcp', null, 5, 10), day('2026-07-29', 'mcp', null, 9, 10)];
+  assert.strictEqual(m.quizAvg(days, '2026-07-30'), 70);
+  assert.strictEqual(m.quizAvg([], '2026-07-30'), null);
+});
+
+test('heatmap zero-fills and buildCurve spans start to exam', () => {
+  const days = [day('2026-07-28', 'mcp', 3, 5, 10, 30)];
+  const heat = m.heatmap(days, '2026-07-30', 7);
+  assert.strictEqual(heat.length, 7);
+  assert.strictEqual(heat[heat.length - 1].date, '2026-07-30');
+  assert.strictEqual(heat.find(h => h.date === '2026-07-28').minutes, 30);
+  const curve = m.buildCurve(days, CFG, '2026-07-30');
+  assert.strictEqual(curve.labels[0], CFG.startDate);
+  assert.strictEqual(curve.labels[curve.labels.length - 1], CFG.examDate);
+  const lastActualIdx = curve.actual.findLastIndex(v => v != null);
+  assert.ok(curve.labels[lastActualIdx] <= '2026-07-30');
+});
+
+test('buildDashboard assembles payload with weak spot counts', () => {
+  const days = [day('2026-07-28', 'mcp', 3, 5, 10, 30)];
+  const spots = [{ slug: 'x', concept: 'X', domain: 'mcp', severity: 'High', created: '2026-07-20', reviewCount: 0, resolved: false }];
+  const p = m.buildDashboard({ days, spots, mocks: [], warnings: ['w1'] }, CFG, '2026-07-30');
+  assert.strictEqual(p.meta.daysToExam, m.daysBetween('2026-07-30', CFG.examDate));
+  assert.strictEqual(p.kpis.streak, 0);
+  assert.strictEqual(p.domains.find(d => d.id === 'mcp').openWeakSpots, 1);
+  assert.strictEqual(p.weakSpots[0].ageDays, 10);
+  assert.deepStrictEqual(p.meta.warnings, ['w1']);
+});

@@ -62,4 +62,78 @@ function readinessAt(days, cfg, asOf) {
   return { actual, expected };
 }
 
-module.exports = { daysBetween, avg, expectedPercent, domainActual, computeDomainStats, readinessAt };
+function shiftDate(dateStr, delta) {
+  const d = new Date(dateStr + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + delta);
+  return d.toISOString().slice(0, 10);
+}
+
+function streak(days, today) {
+  const active = new Set(days.filter(d => d.minutes > 0).map(d => d.date));
+  let cursor = active.has(today) ? today : shiftDate(today, -1);
+  let count = 0;
+  while (active.has(cursor)) { count += 1; cursor = shiftDate(cursor, -1); }
+  return count;
+}
+
+function quizAvg(days, today, windowDays = 7) {
+  const scores = days
+    .filter(d => d.quizTotal > 0 && d.date <= today && daysBetween(d.date, today) < windowDays)
+    .map(d => (d.quizCorrect / d.quizTotal) * 100);
+  const a = avg(scores);
+  return a == null ? null : Math.round(a);
+}
+
+function heatmap(days, today, numDays = 84) {
+  const byDate = new Map(days.map(d => [d.date, d.minutes]));
+  const out = [];
+  for (let i = numDays - 1; i >= 0; i--) {
+    const date = shiftDate(today, -i);
+    out.push({ date, minutes: byDate.get(date) || 0 });
+  }
+  return out;
+}
+
+function buildCurve(days, cfg, today) {
+  const labels = [];
+  for (let d = cfg.startDate; d < cfg.examDate; d = shiftDate(d, 7)) labels.push(d);
+  labels.push(cfg.examDate);
+  const expected = labels.map(d => Math.round(readinessAt([], cfg, d).expected * 10) / 10);
+  const actual = labels.map(d => d > today ? null : Math.round(readinessAt(days, cfg, d).actual * 10) / 10);
+  return { labels, expected, actual };
+}
+
+const SEVERITY_ORDER = { High: 0, Med: 1, Low: 2 };
+
+function buildDashboard({ days, spots, mocks, warnings }, cfg, today) {
+  const domains = computeDomainStats(days, cfg, today).map(s => ({
+    ...s,
+    openWeakSpots: spots.filter(w => !w.resolved && w.domain === s.id).length
+  }));
+  const r = readinessAt(days, cfg, today);
+  const last30 = days.filter(d => d.date <= today && daysBetween(d.date, today) < 30);
+  const weakSpots = spots
+    .map(w => ({ ...w, ageDays: w.created ? daysBetween(w.created, today) : null }))
+    .sort((a, b) => (a.resolved - b.resolved)
+      || (SEVERITY_ORDER[a.severity] ?? 1) - (SEVERITY_ORDER[b.severity] ?? 1)
+      || String(a.created).localeCompare(String(b.created)));
+  return {
+    meta: { today, startDate: cfg.startDate, examDate: cfg.examDate, daysToExam: daysBetween(today, cfg.examDate), warnings },
+    kpis: {
+      hours30: Math.round(last30.reduce((s, d) => s + d.minutes, 0) / 6) / 10,
+      studyDays30: last30.filter(d => d.minutes > 0).length,
+      streak: streak(days, today),
+      quizAvg7: quizAvg(days, today),
+      mockBest: mocks.length ? Math.max(...mocks.map(x => x.score)) : null,
+      readiness: { actual: Math.round(r.actual), expected: Math.round(r.expected), delta: Math.round(r.actual - r.expected) }
+    },
+    curve: buildCurve(days, cfg, today),
+    heatmap: heatmap(days, today),
+    domains, days, weakSpots, mocks
+  };
+}
+
+module.exports = {
+  daysBetween, avg, expectedPercent, domainActual, computeDomainStats, readinessAt,
+  streak, quizAvg, heatmap, buildCurve, buildDashboard, shiftDate
+};
