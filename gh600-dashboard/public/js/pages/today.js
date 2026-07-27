@@ -3,7 +3,7 @@ import { postDaily } from '../api.js';
 export function render(root, payload, { refresh, escapeHtml }) {
   const today = payload.meta.today;
   const d = payload.days.find(x => x.date === today) || {};
-  const worst = payload.domains[0];
+  const worst = payload.domains[0] || {};
   let rating = d.selfRating || 0;
   const domainOpts = payload.domains
     .map(x => `<option value="${x.id}" ${d.domain === x.id ? 'selected' : ''}>${escapeHtml(x.name)}</option>`)
@@ -63,16 +63,20 @@ export function render(root, payload, { refresh, escapeHtml }) {
   drawStars();
 
   root.querySelector('#f-save').addEventListener('click', async () => {
-    const num = id => { const v = root.querySelector(id).value; return v === '' ? null : Number(v); };
-    const str = id => root.querySelector(id).value.trim() || null;
-    const body = {
-      studyMinutes: num('#f-min'), domainFocus: str('#f-dom'), selfRating: rating || null,
-      quizCorrect: num('#f-qc'), quizTotal: num('#f-qt'),
-      flashcardsCreated: num('#f-fc'), flashcardsReviewed: num('#f-fr'),
-      mood: num('#f-mood'), feynman: str('#f-fey'), hardest: str('#f-hard'), adjust: str('#f-adj')
-    };
+    const btn = root.querySelector('#f-save');
     const msg = root.querySelector('#f-msg');
+    const errorsEl = root.querySelector('#f-errors');
+    errorsEl.innerHTML = '';
+    btn.disabled = true;
     try {
+      const num = id => { const v = root.querySelector(id).value; return v === '' ? null : Number(v); };
+      const str = id => root.querySelector(id).value.trim() || null;
+      const body = {
+        studyMinutes: num('#f-min'), domainFocus: str('#f-dom'), selfRating: rating || null,
+        quizCorrect: num('#f-qc'), quizTotal: num('#f-qt'),
+        flashcardsCreated: num('#f-fc'), flashcardsReviewed: num('#f-fr'),
+        mood: num('#f-mood'), feynman: str('#f-fey'), hardest: str('#f-hard'), adjust: str('#f-adj')
+      };
       msg.textContent = 'Saving…';
       await postDaily(today, body);
       msg.textContent = '✓ Saved';
@@ -81,8 +85,10 @@ export function render(root, payload, { refresh, escapeHtml }) {
       msg.textContent = '';
       let errors = {};
       try { errors = JSON.parse(err.message); } catch { errors = { save: err.message }; }
-      root.querySelector('#f-errors').innerHTML =
+      errorsEl.innerHTML =
         Object.entries(errors).map(([f, m]) => `<p class="field-error">${f}: ${escapeHtml(m)}</p>`).join('');
+    } finally {
+      btn.disabled = false;
     }
   });
 }
