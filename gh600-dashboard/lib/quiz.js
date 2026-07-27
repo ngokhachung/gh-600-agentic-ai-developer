@@ -17,7 +17,8 @@ function extractPromptTemplate(libraryText, key) {
   const marker = PROMPT_HEADINGS[key];
   if (!marker) return null;
   const lines = libraryText.split(/\r?\n/);
-  const start = lines.findIndex(l => l.startsWith('## ') && l.includes(marker));
+  const re = new RegExp('\\b' + marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b');
+  const start = lines.findIndex(l => l.startsWith('## ') && re.test(l));
   if (start === -1) return null;
   const rest = lines.slice(start + 1).join('\n');
   const m = rest.match(/```[^\n]*\n([\s\S]*?)```/);

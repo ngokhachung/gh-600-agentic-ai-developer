@@ -11,11 +11,26 @@ Bạn là examiner. [PASTE NỘI DUNG NOTE]
 \`\`\`
 Generate questions on [TOPIC]. Reference: [PASTE NOTE]
 \`\`\`
+## PROMPT 10 — Fake (should not match prompt1)
+\`\`\`
+irrelevant
+\`\`\`
+## PROMPT 30 — Fake (should not match prompt3)
+\`\`\`
+irrelevant
+\`\`\`
 `;
 
 test('extractPromptTemplate finds prompt by key', () => {
   assert.match(quiz.extractPromptTemplate(LIB, 'prompt1'), /Bạn là examiner/);
   assert.match(quiz.extractPromptTemplate(LIB, 'bonus'), /Generate questions/);
+  assert.strictEqual(quiz.extractPromptTemplate(LIB, 'prompt3'), null);
+});
+
+test('extractPromptTemplate does not false-match PROMPT 1/3 with PROMPT 10/30', () => {
+  const r1 = quiz.extractPromptTemplate(LIB, 'prompt1');
+  assert.match(r1, /Bạn là examiner/);
+  assert.doesNotMatch(r1, /irrelevant/);
   assert.strictEqual(quiz.extractPromptTemplate(LIB, 'prompt3'), null);
 });
 
