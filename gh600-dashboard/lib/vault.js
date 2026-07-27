@@ -97,7 +97,8 @@ function instantiateTemplate(templatePath, date) {
 }
 
 function backupOnce(file, backupDir) {
-  const today = new Date().toISOString().slice(0, 10);
+  const d = new Date();
+  const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const bak = path.join(backupDir, `${today}__${path.basename(file)}.bak`);
   if (!fs.existsSync(bak)) fs.copyFileSync(file, bak);
 }
