@@ -1,3 +1,6 @@
+const { spawn, exec } = require('node:child_process');
+const crypto = require('node:crypto');
+
 const PROMPT_HEADINGS = {
   prompt1: 'PROMPT 1', prompt3: 'PROMPT 3', prompt9: 'PROMPT 9', bonus: 'BONUS'
 };
@@ -108,4 +111,59 @@ function quizToMarkdown({ quiz, answers, grading, meta }) {
   return lines.join('\n');
 }
 
-module.exports = { extractPromptTemplate, buildQuizPrompt, extractJson, clozeAnswers, gradeQuiz, quizToMarkdown };
+function defaultRunClaude(prompt, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const child = spawn('claude', ['-p'], { shell: true, windowsHide: true });
+    let out = '', err = '';
+    const timer = setTimeout(() => { child.kill(); reject(new Error('claude CLI timed out')); }, timeoutMs);
+    child.stdout.on('data', d => { out += d; });
+    child.stderr.on('data', d => { err += d; });
+    child.on('error', e => { clearTimeout(timer); reject(e); });
+    child.on('close', code => {
+      clearTimeout(timer);
+      if (code === 0) resolve(out);
+      else reject(new Error(`claude exited ${code}: ${err.slice(0, 300)}`));
+    });
+    child.stdin.write(prompt);
+    child.stdin.end();
+  });
+}
+
+function createJobRunner({ runClaude, timeoutMs = 180000 } = {}) {
+  const run = runClaude || (p => defaultRunClaude(p, timeoutMs));
+  const jobs = new Map();
+  let active = null;
+
+  function generate(prompt) {
+    if (active && jobs.get(active)?.status === 'pending') throw new Error('busy: a quiz is already generating');
+    const id = crypto.randomUUID();
+    jobs.set(id, { status: 'pending' });
+    active = id;
+    (async () => {
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          const output = await run(prompt);
+          const parsed = extractJson(output);
+          jobs.set(id, { status: 'done', quiz: parsed });
+          return;
+        } catch (err) {
+          if (attempt === 2) {
+            jobs.set(id, { status: 'error', message: `Quiz generation failed (JSON/CLI): ${err.message.slice(0, 300)}` });
+          }
+        }
+      }
+    })();
+    return id;
+  }
+
+  return { generate, getJob: id => jobs.get(id) || null };
+}
+
+function checkCli(cb) {
+  exec('claude --version', { windowsHide: true }, err => cb(!err));
+}
+
+module.exports = {
+  extractPromptTemplate, buildQuizPrompt, extractJson, clozeAnswers, gradeQuiz, quizToMarkdown,
+  createJobRunner, checkCli, defaultRunClaude
+};

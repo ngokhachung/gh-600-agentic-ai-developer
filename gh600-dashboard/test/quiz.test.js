@@ -74,3 +74,30 @@ test('quizToMarkdown renders frontmatter and answers', () => {
   assert.match(md, /Q1/);
   assert.match(md, /✓/);
 });
+
+test('job runner: pending → done, busy rejection, retry on bad JSON', async () => {
+  let calls = 0;
+  const runner = quiz.createJobRunner({
+    runClaude: async () => {
+      calls += 1;
+      if (calls === 1) return 'garbage not json';
+      return JSON.stringify({ mcq: [], open: [], cloze: [] });
+    }
+  });
+  const id = runner.generate('prompt text');
+  assert.strictEqual(runner.getJob(id).status, 'pending');
+  assert.throws(() => runner.generate('another'), /busy/);
+  await new Promise(r => setTimeout(r, 50));
+  const job = runner.getJob(id);
+  assert.strictEqual(job.status, 'done');
+  assert.strictEqual(calls, 2);
+  assert.deepStrictEqual(job.quiz.mcq, []);
+});
+
+test('job runner: error after two failures', async () => {
+  const runner = quiz.createJobRunner({ runClaude: async () => 'nope' });
+  const id = runner.generate('p');
+  await new Promise(r => setTimeout(r, 50));
+  assert.strictEqual(runner.getJob(id).status, 'error');
+  assert.match(runner.getJob(id).message, /JSON/i);
+});

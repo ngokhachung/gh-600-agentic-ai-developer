@@ -104,6 +104,64 @@ function createApp(deps = {}) {
     res.json({ config, errors });
   });
 
+  const quizLib = require('./lib/quiz');
+  const runner = quizLib.createJobRunner({ runClaude: deps.runClaude });
+  quizLib.checkCli(ok => { app.locals.cliAvailable = ok; });
+
+  app.post('/api/quiz/generate', (req, res) => {
+    const { files = [], type, language = 'en', topic = '' } = req.body || {};
+    const p = paths();
+    if (!['prompt1', 'prompt3', 'prompt9', 'bonus'].includes(type)) {
+      return res.status(400).json({ errors: { type: 'unknown quiz type' } });
+    }
+    const tree = vault.listLessons(p.lessons, p.config.relatedLabs);
+    const all = [...tree.theory, ...tree.labs];
+    const chosen = files.map(id => all.find(l => l.id === id)).filter(Boolean);
+    if (!chosen.length) return res.status(400).json({ errors: { files: 'no valid lessons selected' } });
+    const template = quizLib.extractPromptTemplate(fs.readFileSync(p.promptLibrary, 'utf8'), type);
+    if (!template) return res.status(400).json({ errors: { type: 'prompt not found in Prompt-Library.md' } });
+    const lessonContent = chosen.map(l => fs.readFileSync(l.file, 'utf8')).join('\n\n---\n\n');
+    const prompt = quizLib.buildQuizPrompt({ template, lessonContent, topic: topic || chosen[0].title, language });
+    try {
+      res.json({ jobId: runner.generate(prompt), prompt });
+    } catch (err) {
+      res.status(409).json({ error: err.message });
+    }
+  });
+
+  app.get('/api/quiz/job/:id', (req, res) => {
+    const job = runner.getJob(req.params.id);
+    if (!job) return res.status(404).json({ error: 'unknown job' });
+    res.json(job);
+  });
+
+  app.post('/api/quiz/submit', (req, res) => {
+    const { quiz, answers, meta = {} } = req.body || {};
+    if (!quiz || !answers || !DATE_RE.test(meta.date || '')) {
+      return res.status(400).json({ errors: { body: 'quiz, answers, meta.date required' } });
+    }
+    const p = paths();
+    const grading = quizLib.gradeQuiz(quiz, answers);
+    fs.mkdirSync(p.quizzes, { recursive: true });
+    const kebabTopic = (meta.topic || 'quiz').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    let file = path.join(p.quizzes, `Quiz-${meta.date}-${kebabTopic}.md`);
+    let n = 1;
+    while (fs.existsSync(file)) { n += 1; file = path.join(p.quizzes, `Quiz-${meta.date}-${kebabTopic}-${n}.md`); }
+    fs.writeFileSync(file, quizLib.quizToMarkdown({ quiz, answers, grading, meta }));
+    const { days } = vault.parseDailyNotes(p.daily, p.config.parser);
+    const existing = days.find(d => d.date === meta.date);
+    vault.upsertDailyNote({
+      dir: p.daily, templatePath: p.template, backupDir: p.backupDir, parserCfg: p.config.parser,
+      date: meta.date,
+      fields: {
+        'quiz-correct': grading.correct, 'quiz-total': grading.total,
+        'domain-focus': existing?.domain ? null : meta.domain
+      },
+      sections: {}
+    });
+    res.json({ file, score: grading.correct, total: grading.total, wrong: grading.wrong });
+  });
+
   return app;
 }
 
