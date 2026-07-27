@@ -1,0 +1,35 @@
+{
+  "port": 3600,
+  "startDate": "2026-07-27",
+  "examDate": "2026-09-27",
+  "domains": [
+    { "id": "architecture", "name": "Agent Architecture & SDLC",  "weight": 0.175, "target": 85 },
+    { "id": "mcp",          "name": "Tool Use & MCP",             "weight": 0.225, "target": 90 },
+    { "id": "memory",       "name": "Memory & State",             "weight": 0.125, "target": 80 },
+    { "id": "evaluation",   "name": "Evaluation & Tuning",        "weight": 0.175, "target": 80 },
+    { "id": "multi-agent",  "name": "Multi-Agent Orchestration",  "weight": 0.175, "target": 80 },
+    { "id": "guardrails",   "name": "Guardrails, Security & RAI", "weight": 0.125, "target": 75 }
+  ],
+  "blend": { "quiz": 0.6, "selfRating": 0.4 },
+  "overconfidenceThreshold": 15,
+  "paths": {
+    "studySystem": "../gh600-study-system",
+    "lessons": "../gh600-training-en",
+    "promptLibrary": "../gh600-study-system/00-System/Prompt-Library.md"
+  },
+  "parser": {
+    "feynmanHeading": "Feynman",
+    "journalHeading": "Nhật ký cuối ngày",
+    "journalFields": ["Cảm thấy thế nào (1-5):", "Khó nhất hôm nay:", "Sẽ điều chỉnh gì ngày mai:"]
+  },
+  "relatedLabs": {
+    "Week-01": ["Lab-01", "Lab-02", "Lab-03"],
+    "Week-02": ["Lab-04", "Lab-05", "Lab-06"],
+    "Week-03": ["Lab-07", "Lab-08", "Lab-09", "Lab-10"],
+    "Week-04": ["Lab-11", "Lab-12", "Lab-13"],
+    "Week-05": ["Lab-14", "Lab-15", "Lab-16"],
+    "Week-06": ["Lab-17", "Lab-18", "Lab-19"],
+    "Week-07": ["Lab-20", "Lab-21"],
+    "Week-08": []
+  }
+}
